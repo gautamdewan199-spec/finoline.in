@@ -1,4 +1,4 @@
-# robots.txt for https://finans.in/
+# robots.txt for https://finoline.in/
 User-agent: *
 Allow: /
 
@@ -14,4 +14,4 @@ User-agent: Googlebot
 Allow: /
 
 # Sitemap Declaration
-Sitemap: https://finans.in/sitemap.xml
+Sitemap: https://finoline.in/sitemap.xml
