@@ -175,7 +175,7 @@
       Algorithmic Wealth Management Suite • Updated FY 2026-27
     </span>
     <h1 class="font-serif text-3xl md:text-5xl font-normal text-slate-50 tracking-tight">
-      AI Robo-Advisory <span class="italic text-amber-300">Architect</span> & Asset Allocator
+      AI Robo-Advisory <span class="italic text-amber-300">Architect</span> &amp; Asset Allocator
     </h1>
     <p class="text-slate-400 text-sm md:text-base max-w-2xl mx-auto font-light leading-relaxed">
       Behavioral risk diagnosis, core-satellite Nifty 50 &amp; debt construction, 12.5% LTCG tax-drag modeling, and inflation-adjusted wealth compounding for Indian DIY investors.
@@ -339,7 +339,7 @@
               <p id="ips-summary" class="text-xs text-slate-400 leading-relaxed font-light mt-3"></p>
             </div>
 
-            <button onclick="copyIPSBlueprint()" class="w-full py-3 bg-slate-950 hover:bg-slate-800 border border-slate-700 rounded-xl text-xs font-mono font-bold text-amber-400 uppercase tracking-widest transition flex items-center justify-center space-x-2">
+            <button type="button" onclick="copyIPSBlueprint()" class="w-full py-3 bg-slate-950 hover:bg-slate-800 border border-slate-700 rounded-xl text-xs font-mono font-bold text-amber-400 uppercase tracking-widest transition flex items-center justify-center space-x-2">
               <span>Export Institutional IPS Mandate</span>
               <span id="copy-badge" class="hidden text-[10px] text-emerald-400">✓ Copied</span>
             </button>
@@ -476,42 +476,123 @@
     const glidepathToggle = document.getElementById('toggle-glidepath');
     const taxToggle = document.getElementById('toggle-tax');
 
-    let currentRisk = 'moderate'; // 'conservative' | 'moderate' | 'aggressive'
+    let currentRisk = 'moderate';
 
     function setRiskProfile(risk) {
       currentRisk = risk;
-      const btnCon = document.getElementById('risk-conservative');
-      const btnMod = document.getElementById('risk-moderate');
-      const btnAgg = document.getElementById('risk-aggressive');
-
-      [btnCon, btnMod, btnAgg].forEach(b => b.className = 'py-2.5 px-2 rounded-xl border text-[11px] font-mono font-bold transition text-center bg-slate-800 border-slate-700 text-slate-400');
-
-      if (risk === 'conservative') {
-        btnCon.className = 'py-2.5 px-2 rounded-xl border text-[11px] font-mono font-bold transition text-center bg-amber-400/20 border-amber-400 text-amber-300';
-      } else if (risk === 'moderate') {
-        btnMod.className = 'py-2.5 px-2 rounded-xl border text-[11px] font-mono font-bold transition text-center bg-amber-400/20 border-amber-400 text-amber-300';
-      } else {
-        btnAgg.className = 'py-2.5 px-2 rounded-xl border text-[11px] font-mono font-bold transition text-center bg-amber-400/20 border-amber-400 text-amber-300';
-      }
+      ['conservative', 'moderate', 'aggressive'].forEach(level => {
+        const btn = document.getElementById(`risk-${level}`);
+        if (!btn) return;
+        btn.className = level === risk
+          ? 'py-2.5 px-2 rounded-xl border text-[11px] font-mono font-bold transition text-center bg-amber-400/20 border-amber-400 text-amber-300'
+          : 'py-2.5 px-2 rounded-xl border text-[11px] font-mono font-bold transition text-center bg-slate-800 border-slate-700 text-slate-400';
+      });
       runRoboEngine();
     }
 
+    function renderAllocationMatrix(risk) {
+      const profiles = {
+        conservative: [
+          ['Nifty 50 Core', '30%', 'bg-amber-400'],
+          ['Mid/Next 50 Satellite', '10%', 'bg-teal-400'],
+          ['Debt & Arbitrage', '50%', 'bg-emerald-400'],
+          ['Sovereign Gold', '10%', 'bg-slate-400'],
+        ],
+        moderate: [
+          ['Nifty 50 Core', '50%', 'bg-amber-400'],
+          ['Mid/Next 50 Satellite', '20%', 'bg-teal-400'],
+          ['Debt & Arbitrage', '25%', 'bg-emerald-400'],
+          ['Sovereign Gold', '5%', 'bg-slate-400'],
+        ],
+        aggressive: [
+          ['Nifty 50 Core', '60%', 'bg-amber-400'],
+          ['Mid/Next 50 Satellite', '25%', 'bg-teal-400'],
+          ['Debt & Arbitrage', '10%', 'bg-emerald-400'],
+          ['Sovereign Gold', '5%', 'bg-slate-400'],
+        ],
+      };
+
+      const rows = profiles[risk] || profiles.moderate;
+      const container = document.getElementById('allocation-matrix');
+      if (container) {
+        container.innerHTML = rows.map(([label, pct, color]) => `
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs font-mono">
+              <span class="text-slate-300">${label}</span>
+              <span class="text-amber-300 font-bold">${pct}</span>
+            </div>
+            <div class="w-full h-2 bg-slate-950 rounded-full overflow-hidden">
+              <div class="${color} h-full" style="width:${pct}"></div>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      const badge = document.getElementById('badge-portfolio-type');
+      if (badge) {
+        badge.innerText = risk === 'conservative' ? 'Capital Shield' : risk === 'aggressive' ? 'High Alpha' : 'Moderate Growth';
+      }
+    }
+
+    function renderGrowthChart(data) {
+      const svg = document.getElementById('growth-chart');
+      if (!svg || !data.length) return;
+
+      const width = 600;
+      const height = 240;
+      const pad = 24;
+      const maxVal = Math.max(...data.map(d => d.nominal), 1);
+
+      const toPoints = (key) => data.map((d, i) => {
+        const x = pad + (i / Math.max(data.length - 1, 1)) * (width - pad * 2);
+        const y = height - pad - (d[key] / maxVal) * (height - pad * 2);
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      }).join(' ');
+
+      svg.innerHTML = `
+        <line x1="${pad}" y1="${height - pad}" x2="${width - pad}" y2="${height - pad}" stroke="#334155" stroke-width="1" />
+        <polyline fill="none" stroke="#fbbf24" stroke-width="3" points="${toPoints('nominal')}" />
+        <polyline fill="none" stroke="#2dd4bf" stroke-width="2.5" stroke-dasharray="6 4" points="${toPoints('real')}" />
+      `;
+    }
+
+    function updateIPSSummary(risk, years, glidepath, tax) {
+      const el = document.getElementById('ips-summary');
+      if (!el) return;
+      const glideText = glidepath ? '36-month debt glidepath enabled' : 'static equity-debt weights';
+      const taxText = tax ? '12.5% LTCG tax drag applied above ₹1.25L/yr' : 'pre-tax gross projection';
+      el.innerText = `Profile: ${risk.toUpperCase()} over ${years} years with ${glideText} and ${taxText}. Rebalance annually via direct mutual funds on finoline.in.`;
+    }
+
+    function copyIPSBlueprint() {
+      const summary = document.getElementById('ips-summary')?.innerText || '';
+      const total = document.getElementById('res-nominal')?.innerText || '';
+      const text = `finoline.in IPS Mandate\nProjected Corpus: ${total}\n${summary}`;
+      navigator.clipboard?.writeText(text).then(() => {
+        const badge = document.getElementById('copy-badge');
+        if (badge) {
+          badge.classList.remove('hidden');
+          setTimeout(() => badge.classList.add('hidden'), 2000);
+        }
+      });
+    }
+
     function runRoboEngine() {
+      if (!corpusInput || !sipInput || !stepupInput || !yearsInput) return;
+
       const initialCorpus = parseFloat(corpusInput.value);
       const monthlySip = parseFloat(sipInput.value);
       const stepUpPct = parseFloat(stepupInput.value) / 100;
-      const years = parseInt(yearsInput.value);
-      const isGlidepathActive = glidepathToggle.checked;
-      const isTaxMitigationActive = taxToggle.checked;
+      const years = parseInt(yearsInput.value, 10);
+      const isGlidepathActive = Boolean(glidepathToggle?.checked);
+      const isTaxMitigationActive = Boolean(taxToggle?.checked);
 
-      // Update Slider Displays
       document.getElementById('display-corpus').innerText = formatINR(initialCorpus);
       document.getElementById('display-sip').innerText = formatINR(monthlySip);
       document.getElementById('display-stepup').innerText = `${stepupInput.value} %`;
       document.getElementById('display-years').innerText = `${years} Years`;
 
-      // Determine Portfolio Expected CAGR based on Risk Profile
-      let baseCagr = 0.12; // Moderate: 12%
+      let baseCagr = 0.12;
       if (currentRisk === 'conservative') baseCagr = 0.095;
       if (currentRisk === 'aggressive') baseCagr = 0.14;
 
@@ -529,7 +610,7 @@
           else if (y === years) effectiveReturn = 0.065;
         }
 
-        const monthlyRate = Math.pow(1 + effectiveReturn, 1/12) - 1;
+        const monthlyRate = Math.pow(1 + effectiveReturn, 1 / 12) - 1;
 
         for (let m = 0; m < 12; m++) {
           nominalCorpus = (nominalCorpus + currentSip) * (1 + monthlyRate);
@@ -538,15 +619,13 @@
 
         currentSip = currentSip * (1 + stepUpPct);
 
-        // Tax Drag Deduction (Section 112A: 12.5% on gains exceeding ₹1.25L annualized)
         if (isTaxMitigationActive && y === years) {
           const totalGain = Math.max(0, nominalCorpus - totalInvested);
           const taxableGain = Math.max(0, totalGain - 125000 * years);
           nominalCorpus -= taxableGain * 0.125;
         }
 
-        const realCorpus = nominalCorpus / Math.pow(1 + 0.06, y); // 6% CPI discount
-
+        const realCorpus = nominalCorpus / Math.pow(1 + 0.06, y);
         chartData.push({ year: y, invested: totalInvested, nominal: nominalCorpus, real: realCorpus });
       }
 
@@ -557,9 +636,14 @@
       document.getElementById('res-nominal').innerText = formatINR(finalData.nominal);
       document.getElementById('res-gain').innerText = `+ ${formatINR(netGain)} net gain`;
       document.getElementById('res-real').innerText = formatINR(finalData.real);
+
+      renderAllocationMatrix(currentRisk);
+      renderGrowthChart(chartData);
+      updateIPSSummary(currentRisk, years, isGlidepathActive, isTaxMitigationActive);
     }
 
     [corpusInput, sipInput, stepupInput, yearsInput, glidepathToggle, taxToggle].forEach(el => {
+      if (!el) return;
       el.addEventListener('input', runRoboEngine);
       el.addEventListener('change', runRoboEngine);
     });
